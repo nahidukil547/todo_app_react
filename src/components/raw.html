@@ -1,0 +1,157 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Classic Todo App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen py-8">
+    
+
+    <script>
+        class TodoApp {
+            constructor() {
+                this.todos = JSON.parse(localStorage.getItem('todos')) || [];
+                this.todoForm = document.getElementById('todoForm');
+                this.todoInput = document.getElementById('todoInput');
+                this.todoList = document.getElementById('todoList');
+                this.emptyState = document.getElementById('emptyState');
+                this.clearCompletedBtn = document.getElementById('clearCompleted');
+                this.totalTasks = document.getElementById('totalTasks');
+                this.completedTasks = document.getElementById('completedTasks');
+                this.remainingTasks = document.getElementById('remainingTasks');
+                
+                this.init();
+            }
+            
+            init() {
+                this.todoForm.addEventListener('submit', (e) => this.addTodo(e));
+                this.clearCompletedBtn.addEventListener('click', () => this.clearCompleted());
+                this.render();
+            }
+            
+            addTodo(e) {
+                e.preventDefault();
+                const text = this.todoInput.value.trim();
+                
+                if (text) {
+                    const todo = {
+                        id: Date.now(),
+                        text: text,
+                        completed: false,
+                        createdAt: new Date().toISOString()
+                    };
+                    
+                    this.todos.unshift(todo);
+                    this.todoInput.value = '';
+                    this.todoInput.classList.add('bounce');
+                    setTimeout(() => this.todoInput.classList.remove('bounce'), 600);
+                    
+                    this.saveTodos();
+                    this.render();
+                }
+            }
+            
+            toggleTodo(id) {
+                const todo = this.todos.find(t => t.id === id);
+                if (todo) {
+                    todo.completed = !todo.completed;
+                    this.saveTodos();
+                    this.render();
+                }
+            }
+            
+            deleteTodo(id) {
+                const todoElement = document.querySelector(`[data-id="${id}"]`);
+                if (todoElement) {
+                    todoElement.classList.add('slide-out');
+                    setTimeout(() => {
+                        this.todos = this.todos.filter(t => t.id !== id);
+                        this.saveTodos();
+                        this.render();
+                    }, 300);
+                }
+            }
+            
+            clearCompleted() {
+                const completedElements = document.querySelectorAll('.completed');
+                completedElements.forEach((el, index) => {
+                    setTimeout(() => {
+                        el.classList.add('slide-out');
+                    }, index * 100);
+                });
+                
+                setTimeout(() => {
+                    this.todos = this.todos.filter(t => !t.completed);
+                    this.saveTodos();
+                    this.render();
+                }, completedElements.length * 100 + 300);
+            }
+            
+            updateStats() {
+                const total = this.todos.length;
+                const completed = this.todos.filter(t => t.completed).length;
+                const remaining = total - completed;
+                
+                this.totalTasks.textContent = `Total: ${total}`;
+                this.completedTasks.textContent = `Completed: ${completed}`;
+                this.remainingTasks.textContent = `Remaining: ${remaining}`;
+                
+                this.clearCompletedBtn.classList.toggle('hidden', completed === 0);
+            }
+            
+            render() {
+                this.todoList.innerHTML = '';
+                
+                if (this.todos.length === 0) {
+                    this.emptyState.classList.remove('hidden');
+                } else {
+                    this.emptyState.classList.add('hidden');
+                    
+                    this.todos.forEach((todo, index) => {
+                        const li = document.createElement('li');
+                        li.className = `flex items-center gap-3 p-3 bg-gray-50 rounded-lg border transition-all duration-200 hover:shadow-md slide-in ${todo.completed ? 'completed opacity-60' : ''}`;
+                        li.setAttribute('data-id', todo.id);
+                        li.style.animationDelay = `${index * 50}ms`;
+                        
+                        li.innerHTML = `
+                            <input 
+                                type="checkbox" 
+                                ${todo.completed ? 'checked' : ''} 
+                                class="w-5 h-5 text-blue-500 rounded focus:ring-2 focus:ring-blue-500 transition-all duration-200 transform hover:scale-110"
+                                onchange="todoApp.toggleTodo(${todo.id})"
+                            >
+                            <span class="flex-1 ${todo.completed ? 'line-through text-gray-500' : 'text-gray-800'} transition-all duration-300">
+                                ${todo.text}
+                            </span>
+                            <button 
+                                onclick="todoApp.deleteTodo(${todo.id})" 
+                                class="text-red-500 hover:text-red-700 hover:bg-red-50 p-1 rounded transition-all duration-200 transform hover:scale-110"
+                                title="Delete task"
+                            >
+                                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"></path>
+                                </svg>
+                            </button>
+                        `;
+                        
+                        this.todoList.appendChild(li);
+                    });
+                }
+                
+                this.updateStats();
+            }
+            
+            saveTodos() {
+                localStorage.setItem('todos', JSON.stringify(this.todos));
+            }
+        }
+        
+        // Initialize the app
+        const todoApp = new TodoApp();
+    </script>
+</body>
+</html>
